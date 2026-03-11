@@ -84,6 +84,16 @@ export function getAllGatewaySessions(activeWithinMs = 60 * 60 * 1000): GatewayS
  * Derive agent active/idle/offline status from their sessions.
  * Returns a map of agentName -> { status, lastActivity, channel }
  */
+export function findSessionKeyForAgent(agentName: string): string | null {
+  const normalized = String(agentName || '').trim().toLowerCase()
+  const slug = normalized.replace(/\s+/g, '-')
+  const match = getAllGatewaySessions().find((session) => {
+    const sessionAgent = session.agent.toLowerCase()
+    return sessionAgent === normalized || sessionAgent === slug
+  })
+  return match?.key || null
+}
+
 export function getAgentLiveStatuses(): Map<string, {
   status: 'active' | 'idle' | 'offline'
   lastActivity: number

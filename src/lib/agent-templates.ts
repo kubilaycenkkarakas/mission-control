@@ -71,7 +71,7 @@ const TOOL_GROUPS = {
   coding: ['read', 'write', 'edit', 'apply_patch', 'exec', 'bash', 'process'],
   browser: ['browser', 'web'],
   memory: ['memory_search', 'memory_get'],
-  session: ['agents_list', 'sessions_list', 'sessions_history', 'sessions_send', 'sessions_spawn', 'session_status'],
+  session: ['agents_list', 'sessions_list', 'sessions_history', 'session_status'],
   subagent: ['subagents', 'lobster', 'llm-task'],
   thinking: ['thinking', 'reactions', 'skills'],
   readonly: ['read', 'memory_search', 'memory_get', 'agents_list'],
@@ -177,11 +177,11 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
           ...TOOL_GROUPS.coding,
           ...TOOL_GROUPS.browser,
           ...TOOL_GROUPS.memory,
-          'agents_list', 'sessions_spawn', 'sessions_history', 'session_status',
+          'agents_list', 'sessions_history', 'session_status',
           ...TOOL_GROUPS.subagent,
           ...TOOL_GROUPS.thinking,
         ],
-        deny: [...COMMON_DENY, 'sessions_send'],
+        deny: COMMON_DENY,
       },
       memorySearch: {
         sources: ['memory', 'sessions'],
@@ -219,11 +219,11 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
         allow: [
           ...TOOL_GROUPS.coding,
           ...TOOL_GROUPS.memory,
-          'agents_list', 'sessions_spawn', 'session_status',
+          'agents_list', 'session_status',
           'subagents', 'llm-task',
           'thinking', 'reactions', 'skills',
         ],
-        deny: [...COMMON_DENY, 'sessions_send', 'browser', 'web', 'lobster'],
+        deny: [...COMMON_DENY, 'browser', 'web', 'lobster'],
       },
       memorySearch: {
         sources: ['memory', 'sessions'],
@@ -261,7 +261,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
         deny: [
           ...COMMON_DENY,
           'write', 'edit', 'apply_patch', 'exec', 'bash', 'process',
-          'browser', 'web', 'sessions_send', 'sessions_spawn', 'lobster',
+          'browser', 'web', 'lobster',
         ],
       },
       memorySearch: {
@@ -300,7 +300,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
         deny: [
           ...COMMON_DENY,
           'read', 'write', 'edit', 'apply_patch', 'exec', 'bash', 'process',
-          'sessions_send', 'sessions_spawn', 'lobster',
+          'lobster',
         ],
       },
       memorySearch: {
@@ -341,7 +341,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
         deny: [
           ...COMMON_DENY,
           'read', 'apply_patch', 'exec', 'bash', 'process',
-          'browser', 'sessions_send', 'sessions_spawn', 'lobster',
+          'browser', 'lobster',
           'subagents', 'llm-task',
         ],
       },
@@ -383,7 +383,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
         deny: [
           ...COMMON_DENY,
           'write', 'edit', 'apply_patch', 'process',
-          'browser', 'sessions_send', 'sessions_spawn', 'lobster',
+          'browser', 'lobster',
           'subagents', 'llm-task',
         ],
       },

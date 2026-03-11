@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDatabase, db_helpers } from '@/lib/db'
-import { runOpenClaw } from '@/lib/command'
+import { invokeAgentTurn, configuredOpenClawAgentId } from '@/lib/openclaw-native'
+import { findSessionKeyForAgent } from '@/lib/sessions'
 import { requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 
@@ -13,49 +14,36 @@ export async function POST(
 
   try {
     const resolvedParams = await params
-    const agentId = resolvedParams.id
+    const agentIdParam = resolvedParams.id
     const body = await request.json().catch(() => ({}))
-    const customMessage =
-      typeof body?.message === 'string' ? body.message.trim() : ''
+    const customMessage = typeof body?.message === 'string' ? body.message.trim() : ''
 
     const db = getDatabase()
-    const agent: any = isNaN(Number(agentId))
-      ? db.prepare('SELECT * FROM agents WHERE name = ?').get(agentId)
-      : db.prepare('SELECT * FROM agents WHERE id = ?').get(Number(agentId))
+    const agent: any = isNaN(Number(agentIdParam))
+      ? db.prepare('SELECT * FROM agents WHERE name = ?').get(agentIdParam)
+      : db.prepare('SELECT * FROM agents WHERE id = ?').get(Number(agentIdParam))
 
     if (!agent) {
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 })
     }
 
-    if (!agent.session_key) {
-      return NextResponse.json(
-        { error: 'Agent has no session key configured' },
-        { status: 400 }
-      )
-    }
+    const sessionKey = agent.session_key || findSessionKeyForAgent(agent.name)
+    const openclawAgentId = configuredOpenClawAgentId(agent.name, agent?.config || null)
+    const message = customMessage || `Wake up check-in for ${agent.name}. Please review assigned tasks and notifications.`
 
-    const message =
-      customMessage ||
-      `Wake up check-in for ${agent.name}. Please review assigned tasks and notifications.`
-
-    const { stdout, stderr } = await runOpenClaw(
-      ['gateway', 'sessions_send', '--session', agent.session_key, '--message', message],
-      { timeoutMs: 10000 }
-    )
-
-    if (stderr && stderr.includes('error')) {
-      return NextResponse.json(
-        { error: stderr.trim() || 'Failed to wake agent' },
-        { status: 500 }
-      )
-    }
+    await invokeAgentTurn({
+      message,
+      sessionKey,
+      agentId: openclawAgentId,
+      deliver: false,
+      timeoutMs: 10000,
+    })
 
     db_helpers.updateAgentStatus(agent.name, 'idle', 'Manual wake')
 
     return NextResponse.json({
       success: true,
-      session_key: agent.session_key,
-      stdout: stdout.trim()
+      target: sessionKey || openclawAgentId,
     })
   } catch (error) {
     logger.error({ err: error }, 'POST /api/agents/[id]/wake error')

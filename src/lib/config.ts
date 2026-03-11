@@ -5,7 +5,6 @@ import path from 'node:path'
 const defaultDataDir = path.join(process.cwd(), '.data')
 const openclawHome =
   process.env.OPENCLAW_HOME ||
-  process.env.CLAWDBOT_HOME ||
   process.env.MISSION_CONTROL_OPENCLAW_HOME ||
   ''
 
@@ -22,13 +21,11 @@ export const config = {
     path.join(defaultDataDir, 'mission-control-tokens.json'),
   openclawHome,
   openclawBin: process.env.OPENCLAW_BIN || 'openclaw',
-  clawdbotBin: process.env.CLAWDBOT_BIN || 'clawdbot',
   gatewayHost: process.env.OPENCLAW_GATEWAY_HOST || '127.0.0.1',
   gatewayPort: Number(process.env.OPENCLAW_GATEWAY_PORT || '18789'),
   logsDir:
     process.env.OPENCLAW_LOG_DIR ||
     (openclawHome ? path.join(openclawHome, 'logs') : ''),
-  tempLogsDir: process.env.CLAWDBOT_TMP_LOG_DIR || '',
   memoryDir:
     process.env.OPENCLAW_MEMORY_DIR ||
     (openclawHome ? path.join(openclawHome, 'memory') : ''),
@@ -36,7 +33,6 @@ export const config = {
     process.env.OPENCLAW_SOUL_TEMPLATES_DIR ||
     (openclawHome ? path.join(openclawHome, 'templates', 'souls') : ''),
   homeDir: os.homedir(),
-  // Data retention (days). 0 = keep forever.
   retention: {
     activities: Number(process.env.MC_RETAIN_ACTIVITIES_DAYS || '90'),
     auditLog: Number(process.env.MC_RETAIN_AUDIT_DAYS || '365'),

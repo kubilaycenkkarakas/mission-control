@@ -137,7 +137,7 @@ export async function GET(request: NextRequest) {
         try {
           parsedMetadata = JSON.parse(msg.metadata)
         } catch {
-          // Keep endpoint resilient even if one legacy row has bad metadata
+          // Keep endpoint resilient even if one stored row has bad metadata
           parsedMetadata = null
         }
       }

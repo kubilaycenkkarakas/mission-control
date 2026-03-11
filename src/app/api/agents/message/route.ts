@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDatabase, db_helpers } from '@/lib/db'
-import { runOpenClaw } from '@/lib/command'
+import { invokeAgentTurn, configuredOpenClawAgentId } from '@/lib/openclaw-native'
+import { findSessionKeyForAgent } from '@/lib/sessions'
 import { requireRole } from '@/lib/auth'
-import { validateBody, createMessageSchema } from '@/lib/validation'
 import { mutationLimiter } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
 
@@ -14,33 +14,35 @@ export async function POST(request: NextRequest) {
   if (rateCheck) return rateCheck
 
   try {
-    const result = await validateBody(request, createMessageSchema)
-    if ('error' in result) return result.error
-    const { from, to, message } = result.data
+    const body = await request.json().catch(() => ({}))
+    const from = typeof body.from === 'string' && body.from.trim() ? body.from.trim() : 'system'
+    const to = typeof body.to === 'string' ? body.to.trim() : ''
+    const message = typeof body.message === 'string'
+      ? body.message.trim()
+      : typeof body.content === 'string'
+        ? body.content.trim()
+        : ''
+
+    if (!to || !message) {
+      return NextResponse.json({ error: '"to" and "message" are required' }, { status: 400 })
+    }
 
     const db = getDatabase()
-    const agent = db.prepare('SELECT * FROM agents WHERE name = ?').get(to) as any
+    const agent = db.prepare('SELECT * FROM agents WHERE lower(name) = lower(?)').get(to) as any
     if (!agent) {
       return NextResponse.json({ error: 'Recipient agent not found' }, { status: 404 })
     }
-    if (!agent.session_key) {
-      return NextResponse.json(
-        { error: 'Recipient agent has no session key configured' },
-        { status: 400 }
-      )
-    }
 
-    await runOpenClaw(
-      [
-        'gateway',
-        'sessions_send',
-        '--session',
-        agent.session_key,
-        '--message',
-        `Message from ${from}: ${message}`
-      ],
-      { timeoutMs: 10000 }
-    )
+    const sessionKey = agent.session_key || findSessionKeyForAgent(to)
+    const agentId = configuredOpenClawAgentId(to, agent?.config || null)
+
+    await invokeAgentTurn({
+      message: `Message from ${from}: ${message}`,
+      sessionKey,
+      agentId,
+      deliver: false,
+      timeoutMs: 10000,
+    })
 
     db_helpers.createNotification(
       to,
@@ -57,10 +59,10 @@ export async function POST(request: NextRequest) {
       agent.id,
       from,
       `Sent message to ${to}`,
-      { to }
+      { to, session_key: sessionKey || null, agent_id: agentId }
     )
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, target: sessionKey || agentId })
   } catch (error) {
     logger.error({ err: error }, 'POST /api/agents/message error')
     return NextResponse.json({ error: 'Failed to send message' }, { status: 500 })

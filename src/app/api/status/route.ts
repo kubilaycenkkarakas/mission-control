@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import net from 'node:net'
 import { statSync } from 'node:fs'
-import { runCommand, runOpenClaw, runClawdbot } from '@/lib/command'
+import { runCommand, runOpenClaw } from '@/lib/command'
 import { config } from '@/lib/config'
 import { getDatabase } from '@/lib/db'
 import { getAllGatewaySessions, getAgentLiveStatuses } from '@/lib/sessions'
@@ -233,7 +233,7 @@ async function getSystemStatus() {
   }
 
   try {
-    // ClawdBot processes
+    // OpenClaw processes
     const { stdout: processOutput } = await runCommand(
       'ps',
       ['-A', '-o', 'pid,comm,args'],
@@ -249,7 +249,7 @@ async function getSystemStatus() {
           command: parts.slice(2).join(' ')
         }
       })
-      .filter((proc) => /clawdbot|openclaw/i.test(proc.command))
+      .filter((proc) => /openclaw/i.test(proc.command))
     status.processes = processes
   } catch (error) {
     logger.error({ err: error }, 'Error getting process info')
@@ -309,7 +309,7 @@ async function getGatewayStatus() {
     })
     const match = stdout
       .split('\n')
-      .find((line) => /clawdbot-gateway|openclaw-gateway|openclaw.*gateway/i.test(line))
+      .find((line) => /openclaw-gateway|openclaw.*gateway|pnpm\s+dlx\s+openclaw\s+gateway/i.test(line))
     if (match) {
       const parts = match.trim().split(/\s+/)
       gatewayStatus.running = true
@@ -329,12 +329,7 @@ async function getGatewayStatus() {
     const { stdout } = await runOpenClaw(['--version'], { timeoutMs: 3000 })
     gatewayStatus.version = stdout.trim()
   } catch (error) {
-    try {
-      const { stdout } = await runClawdbot(['--version'], { timeoutMs: 3000 })
-      gatewayStatus.version = stdout.trim()
-    } catch (innerError) {
-      gatewayStatus.version = 'unknown'
-    }
+    gatewayStatus.version = 'unknown'
   }
 
   return gatewayStatus

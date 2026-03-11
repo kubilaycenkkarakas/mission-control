@@ -95,7 +95,7 @@ export function useWebSocket() {
 
       const pingFrame = {
         type: 'req',
-        method: 'ping',
+        method: 'health',
         id: pingId,
       }
 

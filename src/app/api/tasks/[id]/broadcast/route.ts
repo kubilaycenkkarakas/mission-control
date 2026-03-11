@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getDatabase, db_helpers } from '@/lib/db'
-import { runOpenClaw } from '@/lib/command'
+import { invokeAgentTurn, configuredOpenClawAgentId } from '@/lib/openclaw-native'
+import { findSessionKeyForAgent } from '@/lib/sessions'
 import { requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 
@@ -39,29 +40,23 @@ export async function POST(
     }
 
     const agents = db
-      .prepare('SELECT name, session_key FROM agents WHERE name IN (' + Array.from(subscribers).map(() => '?').join(',') + ')')
-      .all(...Array.from(subscribers)) as Array<{ name: string; session_key?: string }>
+      .prepare('SELECT name, session_key, config FROM agents WHERE name IN (' + Array.from(subscribers).map(() => '?').join(',') + ')')
+      .all(...Array.from(subscribers)) as Array<{ name: string; session_key?: string; config?: string }>
 
     let sent = 0
     let skipped = 0
 
     for (const agent of agents) {
-      if (!agent.session_key) {
-        skipped += 1
-        continue
-      }
+      const sessionKey = agent.session_key || findSessionKeyForAgent(agent.name)
+      const agentId = configuredOpenClawAgentId(agent.name, agent.config || null)
       try {
-        await runOpenClaw(
-          [
-            'gateway',
-            'sessions_send',
-            '--session',
-            agent.session_key,
-            '--message',
-            `[Task ${task.id}] ${task.title}\nFrom ${author}: ${message}`
-          ],
-          { timeoutMs: 10000 }
-        )
+        await invokeAgentTurn({
+          message: `[Task ${task.id}] ${task.title}\nFrom ${author}: ${message}`,
+          sessionKey,
+          agentId,
+          deliver: false,
+          timeoutMs: 10000,
+        })
         sent += 1
         db_helpers.createNotification(
           agent.name,

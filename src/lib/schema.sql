@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS agents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
     role TEXT NOT NULL, -- e.g., "researcher", "developer", "analyst"
-    session_key TEXT UNIQUE, -- ClawdBot session identifier
+    session_key TEXT UNIQUE, -- OpenClaw session identifier
     soul_content TEXT, -- SOUL.md content for this agent
     status TEXT NOT NULL DEFAULT 'offline', -- offline, idle, busy, error
     last_seen INTEGER, -- Unix timestamp
